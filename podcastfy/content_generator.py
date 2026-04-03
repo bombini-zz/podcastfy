@@ -17,6 +17,7 @@ from langchain_community.llms.llamafile import Llamafile
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain import hub
+from podcastfy.prompts import PODCAST_PROMPT_TEMPLATE, PODCAST_PROMPT_TEMPLATE_FISHAUDIO
 from podcastfy.utils.config_conversation import load_conversation_config
 from podcastfy.utils.config import load_config
 import logging
@@ -291,13 +292,17 @@ class ContentCleanerMixin:
     """
     
     @staticmethod
-    def _clean_scratchpad(text: str) -> str:
+    def _clean_scratchpad(text: str, preserve_brackets: bool = False) -> str:
         """
         Remove scratchpad blocks, plaintext blocks, standalone triple backticks, any string enclosed in brackets, and underscores around words.
+        If preserve_brackets is True, bracket content (e.g. Fish Audio emotion tags) is kept.
         """
         try:
             import re
-            pattern = r'```scratchpad\n.*?```\n?|```plaintext\n.*?```\n?|```\n?|\[.*?\]'
+            if preserve_brackets:
+                pattern = r'```scratchpad\n.*?```\n?|```plaintext\n.*?```\n?|```\n?'
+            else:
+                pattern = r'```scratchpad\n.*?```\n?|```plaintext\n.*?```\n?|```\n?|\[.*?\]'
             cleaned_text = re.sub(pattern, '', text, flags=re.DOTALL)
             # Remove "xml" if followed by </Person1> or </Person2>
             cleaned_text = re.sub(r"xml(?=\s*</Person[12]>)", "", cleaned_text)
@@ -310,18 +315,20 @@ class ContentCleanerMixin:
 
     @staticmethod
     def _clean_tss_markup(
-        input_text: str, 
-        additional_tags: List[str] = ["Person1", "Person2"]
+        input_text: str,
+        additional_tags: List[str] = ["Person1", "Person2"],
+        preserve_brackets: bool = False
     ) -> str:
         """
         Remove unsupported TSS markup tags while preserving supported ones.
+        If preserve_brackets is True, bracket content (e.g. Fish Audio emotion tags) is kept.
         """
         try:
-            input_text = ContentCleanerMixin._clean_scratchpad(input_text)
+            input_text = ContentCleanerMixin._clean_scratchpad(input_text, preserve_brackets=preserve_brackets)
             supported_tags = ["speak", "lang", "p", "phoneme", "s", "sub"]
             supported_tags.extend(additional_tags)
 
-            pattern = r"</?(?!(?:" + "|".join(supported_tags) + r")\b)[^>]+>"
+            pattern = r"</?(?!\|)(?!(?:" + "|".join(supported_tags) + r")\b)[^>]+>"
             cleaned_text = re.sub(pattern, "", input_text)
             cleaned_text = re.sub(r"\n\s*\n", "\n", cleaned_text)
             cleaned_text = re.sub(r"\*", "", cleaned_text)
@@ -414,11 +421,13 @@ class StandardContentStrategy(ContentGenerationStrategy, ContentCleanerMixin):
         """Generate standard-length content."""
         return chain.invoke(prompt_params)
         
-    def clean(self, 
+    def clean(self,
              response: str,
              config: Dict[str, Any]) -> str:
         """Apply basic TSS markup cleaning."""
-        return self._clean_tss_markup(response)
+        tts_model = self.config_conversation.get("text_to_speech", {}).get("default_tts_model", "")
+        preserve_brackets = tts_model == "fishaudiomulti"
+        return self._clean_tss_markup(response, preserve_brackets=preserve_brackets)
 
     def compose_prompt_params(self,
                             config_conversation: Dict[str, Any],
@@ -494,12 +503,14 @@ class LongFormContentStrategy(ContentGenerationStrategy, ContentCleanerMixin):
             prompt_params
         )
         
-    def clean(self, 
+    def clean(self,
              response: str,
              config: Dict[str, Any]) -> str:
         """Apply enhanced cleaning for long-form content."""
+        tts_model = self.config_conversation.get("text_to_speech", {}).get("default_tts_model", "")
+        preserve_brackets = tts_model == "fishaudiomulti"
         # First apply standard cleaning using common method
-        standard_clean = self._clean_tss_markup(response)
+        standard_clean = self._clean_tss_markup(response, preserve_brackets=preserve_brackets)
         # Then apply additional long-form specific cleaning
         return self._clean_transcript_response(standard_clean, config)
     
@@ -774,20 +785,17 @@ class ContentGenerator:
         Compose the prompt for the LLM based on the content list.
         """
         content_generator_config = self.config.get("content_generator", {})
-        
-        # Get base template and commit values
-        base_template = content_generator_config.get("prompt_template")
-        base_commit = content_generator_config.get("prompt_commit")
-        
-        # Modify template and commit for longform if configured
+
         if longform:
             template = content_generator_config.get("longform_prompt_template")
             commit = content_generator_config.get("longform_prompt_commit")
+            system_prompt_text = hub.pull(f"{template}:{commit}").messages[0].prompt.template
         else:
-            template = base_template
-            commit = base_commit
-
-        prompt_template = hub.pull(f"{template}:{commit}")
+            tts_model = self.config_conversation.get("text_to_speech", {}).get("default_tts_model", "")
+            if tts_model == "fishaudiomulti":
+                system_prompt_text = PODCAST_PROMPT_TEMPLATE_FISHAUDIO
+            else:
+                system_prompt_text = PODCAST_PROMPT_TEMPLATE
 
         image_path_keys = []
         messages = []
@@ -819,9 +827,7 @@ class ContentGenerator:
             + "]]"
         )
 
-        new_system_message = (
-            prompt_template.messages[0].prompt.template + "\n" + user_instructions
-        )
+        new_system_message = system_prompt_text + "\n" + user_instructions
 
         # Compose messages from podcastfy_prompt_template and user_prompt_template
         combined_messages = (

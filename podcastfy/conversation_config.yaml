@@ -28,8 +28,8 @@ text_to_speech:
     audio: "./data/audio"
   elevenlabs:
     default_voices:
-      question: "Chris"
-      answer: "Jessica"
+      question: "iP95p4xoKVk53GoZ742B"
+      answer: "cgSgspJ2msm6clMCkdW9"
     model: "eleven_multilingual_v2"
   openai:
     default_voices:
@@ -49,6 +49,11 @@ text_to_speech:
       question: "R"
       answer: "S"
       model: "en-US-Studio-MultiSpeaker"
+  fishaudiomulti:
+    default_voices:
+      question: "4dab911a84414c41ae0438befe7f2e3c"
+      answer: "933563129e564b19a115bedd57b7406a"
+    model: "fishaudiomulti"
   audio_format: "mp3"
   temp_audio_dir: "data/audio/tmp/"
   ending_message: "See You Next Time!"

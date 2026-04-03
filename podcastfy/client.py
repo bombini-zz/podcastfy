@@ -67,6 +67,9 @@ def process_content(
         # Update with provided config if any
         if conversation_config:
             conv_config.configure(conversation_config)
+        # Sync tts_model into conv_config so ContentGenerator can pick the right prompt template
+        if tts_model:
+            conv_config.configure({"text_to_speech": {"default_tts_model": tts_model}})
         # Get output directories from conversation config
         tts_config = conv_config.get("text_to_speech", {})
         output_directories = tts_config.get("output_directories", {})
