@@ -27,29 +27,35 @@ class FishAudioMultiTTS(TTSProvider):
         voice: str,
         model: str,
         voice2: str = None,
+        voice3: str = None,
         ending_message: str = "",
     ) -> List[bytes]:
         """Generate multi-speaker audio in a single Fish Audio API call.
 
         Args:
-            text: Transcript with Fish Audio <|speaker:0|>/<|speaker:1|> tokens.
-            voice: Fish Audio reference_id for speaker 0.
+            text: Transcript with Fish Audio <|speaker:0|>/<|speaker:1|>/<|speaker:2|> tokens.
+            voice: Fish Audio reference_id for speaker 0 (host in 3-speaker mode).
             model: Unused (kept for interface compatibility).
-            voice2: Fish Audio reference_id for speaker 1.
-            ending_message: Optional closing line appended as a speaker 1 turn.
+            voice2: Fish Audio reference_id for speaker 1 (guest 1).
+            voice3: Fish Audio reference_id for speaker 2 (guest 2, optional).
+            ending_message: Optional closing line appended as a speaker 0 turn.
 
         Returns:
             List containing one bytes element (the MP3 audio).
         """
         if ending_message:
-            text = text + f" <|speaker:1|>{ending_message}"
+            text = text + f" <|speaker:0|>{ending_message}"
 
         logger.debug(f"FishAudioMultiTTS sending {len(text)} chars to API")
+
+        reference_id = [voice, voice2]
+        if voice3:
+            reference_id.append(voice3)
 
         payload = {
             "text": text,
             "format": "mp3",
-            "reference_id": [voice, voice2],
+            "reference_id": reference_id,
         }
         response = requests.post(
             self.API_URL,

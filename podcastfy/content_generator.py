@@ -440,8 +440,11 @@ class StandardContentStrategy(ContentGenerationStrategy, ContentCleanerMixin):
             "conversation_style": ", ".join(
                 config_conversation.get("conversation_style", [])
             ),
+            "roles_host": config_conversation.get("roles_host", "podcast host and moderator"),
             "roles_person1": config_conversation.get("roles_person1"),
             "roles_person2": config_conversation.get("roles_person2"),
+            "guest1_name": config_conversation.get("guest1_name", "Guest 1"),
+            "guest2_name": config_conversation.get("guest2_name", "Guest 2"),
             "dialogue_structure": ", ".join(
                 config_conversation.get("dialogue_structure", [])
             ),
@@ -451,6 +454,7 @@ class StandardContentStrategy(ContentGenerationStrategy, ContentCleanerMixin):
             "engagement_techniques": ", ".join(
                 config_conversation.get("engagement_techniques", [])
             ),
+            "word_count": config_conversation.get("word_count", 2000),
         }
 
         # Add image paths to parameters if any
@@ -699,8 +703,11 @@ class LongFormContentStrategy(ContentGenerationStrategy, ContentCleanerMixin):
             "conversation_style": ", ".join(
                 config_conversation.get("conversation_style", [])
             ),
+            "roles_host": config_conversation.get("roles_host", "podcast host and moderator"),
             "roles_person1": config_conversation.get("roles_person1"),
             "roles_person2": config_conversation.get("roles_person2"),
+            "guest1_name": config_conversation.get("guest1_name", "Guest 1"),
+            "guest2_name": config_conversation.get("guest2_name", "Guest 2"),
             "dialogue_structure": ", ".join(
                 config_conversation.get("dialogue_structure", [])
             ),

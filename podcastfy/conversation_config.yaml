@@ -2,6 +2,7 @@ conversation_style:
   - "engaging"
   - "fast-paced"
   - "enthusiastic"
+roles_host: "podcast host and moderator"
 roles_person1: "main summarizer"
 roles_person2: "questioner/clarifier"
 dialogue_structure: 
@@ -51,8 +52,9 @@ text_to_speech:
       model: "en-US-Studio-MultiSpeaker"
   fishaudiomulti:
     default_voices:
-      question: "4dab911a84414c41ae0438befe7f2e3c"
-      answer: "933563129e564b19a115bedd57b7406a"
+      host: "933563129e564b19a115bedd57b7406a"
+      question: "02dc5847dfdc433c80f1a99c5de1b273"
+      answer: "4dab911a84414c41ae0438befe7f2e3c"
     model: "fishaudiomulti"
   audio_format: "mp3"
   temp_audio_dir: "data/audio/tmp/"

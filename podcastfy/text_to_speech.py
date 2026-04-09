@@ -98,16 +98,29 @@ class TextToSpeech:
                 "multi" in self.provider.model.lower()
             ):  # refactor: We should have instead MultiSpeakerTTS and SingleSpeakerTTS classes
                 provider_config = self._get_provider_config()
-                voice = provider_config.get("default_voices", {}).get("question")
-                voice2 = provider_config.get("default_voices", {}).get("answer")
+                host_voice = provider_config.get("default_voices", {}).get("host")
+                guest1_voice = provider_config.get("default_voices", {}).get("question")
+                guest2_voice = provider_config.get("default_voices", {}).get("answer")
                 model = provider_config.get("model")
-                audio_data_list = self.provider.generate_audio(
-                    cleaned_text,
-                    voice=voice,
-                    model=model,
-                    voice2=voice2,
-                    ending_message=self.ending_message,
-                )
+                if host_voice:
+                    # 3-speaker: host=<|speaker:0|>, guest1=<|speaker:1|>, guest2=<|speaker:2|>
+                    audio_data_list = self.provider.generate_audio(
+                        cleaned_text,
+                        voice=host_voice,
+                        model=model,
+                        voice2=guest1_voice,
+                        voice3=guest2_voice,
+                        ending_message=self.ending_message,
+                    )
+                else:
+                    # 2-speaker: question=<|speaker:0|>, answer=<|speaker:1|>
+                    audio_data_list = self.provider.generate_audio(
+                        cleaned_text,
+                        voice=guest1_voice,
+                        model=model,
+                        voice2=guest2_voice,
+                        ending_message=self.ending_message,
+                    )
 
                 try:
                     # First verify we have data
